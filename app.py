@@ -306,7 +306,7 @@ with k5:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MERMAS / MOVIMIENTOS</div><div class='kpi-val-green'>{len(df_mer)} / {len(df_mov)}</div></div>", unsafe_allow_html=True)
 
 if ids_caducados:
-    items_html = "<br>".join([c.replace("**", "<b>").replace("**", "</b>") for c in caducados_lista])
+    items_html = "<br>".join([c.replace("**", "<b>", 1).replace("**", "</b>", 1) for c in caducados_lista])
     st.markdown(
         f"<div class='banner-caducados'>"
         f"🚨 <strong>Aviso de Productos Caducados ({len(ids_caducados)}):</strong> Tienes medicamentos vencidos en inventario. Retíralos y regístralos en <strong>Mermas</strong>.<br>"
@@ -401,7 +401,7 @@ col_izq, col_der = st.columns([2.2, 1])
 with col_izq:
     st.markdown("<h4 style='color:#00e5ff !important; margin-bottom:4px;'>Datos del Medicamento</h4>", unsafe_allow_html=True)
     if usuario == "cajero_turno":
-        st.info("Modo consulta.")
+        st.info("Modo consulta — Cajero de mostrador (solo lectura de catálogo).")
     else:
         opciones_crud = ["Guardar", "Modificar"] + (["Eliminar"] if usuario == "admin_gerente" else [])
         accion = st.radio("Acción:", opciones_crud, horizontal=True)
@@ -453,15 +453,15 @@ with col_izq:
                     st.error(f"Error: {e}")
 
 with col_der:
-    tab_op1, tab_op2, tab_op3 = st.tabs(["Entradas / Salidas", "Inventario Rápido", "Mermas"])
     opciones_med = {f"{r[col_id]} - {r[col_nombre] if col_nombre else ''} ({r[col_conc] if col_conc else ''})": r[col_id] for _, r in df_med.iterrows()} if not df_med.empty else {}
-    
-    with tab_op1:
+
+    def render_form_movimiento(tipos_permitidos, etiqueta_titulo, placeholder_motivo):
         with st.form("form_movimiento"):
+            st.caption(etiqueta_titulo)
             med_sel = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin registros"])
-            tipo_mov = st.selectbox("Tipo de Movimiento:", ["ENTRADA", "SALIDA"])
+            tipo_mov = st.selectbox("Tipo de Movimiento:", tipos_permitidos)
             cant_mov = st.number_input("Cantidad:", min_value=1, step=1)
-            motivo_mov = st.text_input("Motivo:", value="")
+            motivo_mov = st.text_input("Motivo:", placeholder=placeholder_motivo)
             if st.form_submit_button("Registrar Movimiento", use_container_width=True, type="primary") and opciones_med and col_stock_min:
                 try:
                     id_m = opciones_med[med_sel]
@@ -486,16 +486,17 @@ with col_der:
                     cur.close()
                     conn.close()
                     st.cache_data.clear()
-                    st.success("Movimiento registrado.")
+                    st.success(f"{tipo_mov} registrada correctamente.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
 
-    with tab_op2:
+    def render_form_inventario_rapido():
         with st.form("form_conteo"):
+            st.caption("Ajuste directo según conteo físico en anaquel.")
             med_c = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin registros"])
-            conteo_fisico = st.number_input("Nuevo valor:", min_value=0, step=1)
-            nota_inv = st.text_input("Nota:", value="")
+            conteo_fisico = st.number_input("Existencia física real:", min_value=0, step=1)
+            nota_inv = st.text_input("Nota de auditoría:", placeholder="Ej. Conteo físico semanal")
             if st.form_submit_button("Aplicar Conteo", use_container_width=True, type="primary") and opciones_med and col_stock_min:
                 try:
                     id_m = opciones_med[med_c]
@@ -511,12 +512,13 @@ with col_der:
                 except Exception as e:
                     st.error(f"Error: {e}")
 
-    with tab_op3:
+    def render_form_mermas():
         with st.form("form_merma"):
+            st.caption("Baja por pérdida (caducidad, daño o extravío).")
             med_mer = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin registros"])
             tipo_mer = st.selectbox("Motivo:", ["Caducidad", "Daño / Rotura", "Extravío"])
             cant_mer = st.number_input("Cantidad:", min_value=1, step=1)
-            det_mer = st.text_input("Detalle:", value="")
+            det_mer = st.text_input("Detalle:", placeholder="Ej. Lote vencido retirado")
             if st.form_submit_button("Registrar Merma", use_container_width=True, type="primary") and opciones_med and col_stock_min:
                 try:
                     id_m = opciones_med[med_mer]
@@ -544,6 +546,27 @@ with col_der:
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
+
+    if usuario == "cajero_turno":
+        (tab_sal,) = st.tabs(["Salidas (Ventas)"])
+        with tab_sal:
+            render_form_movimiento(["SALIDA"], "Descuento de stock por venta en mostrador.", "Ej. Venta ticket #104")
+    elif usuario == "inv_encargado":
+        tab_ent, tab_inv, tab_mer = st.tabs(["Entradas (Surtido)", "Inventario Rápido", "Mermas"])
+        with tab_ent:
+            render_form_movimiento(["ENTRADA"], "Ingreso de mercancía recibida de proveedor.", "Ej. Factura proveedor #502")
+        with tab_inv:
+            render_form_inventario_rapido()
+        with tab_mer:
+            render_form_mermas()
+    else:
+        tab_op1, tab_op2, tab_op3 = st.tabs(["Entradas / Salidas", "Inventario Rápido", "Mermas"])
+        with tab_op1:
+            render_form_movimiento(["ENTRADA", "SALIDA"], "Control total de entradas y salidas.", "Ej. Surtido o ajuste")
+        with tab_op2:
+            render_form_inventario_rapido()
+        with tab_op3:
+            render_form_mermas()
 
 st.markdown("<br>", unsafe_allow_html=True)
 t1, t2, t3, t4 = st.tabs(["Medicamentos", "Movimientos", "Mermas", "Proveedores"])
