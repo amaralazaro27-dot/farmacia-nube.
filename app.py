@@ -5,7 +5,6 @@ from datetime import datetime, date
 
 st.set_page_config(page_title="Sistema de Inventario — Farmacia", layout="wide")
 
-
 st.markdown("""
 <style>
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
@@ -16,7 +15,6 @@ st.markdown("""
         color: #f1f5f9 !important;
     }
 
-    /* Tarjetas KPI superiores */
     .kpi-card {
         background-color: #132336;
         border: 1px solid #263d57;
@@ -36,7 +34,22 @@ st.markdown("""
     .kpi-val-red { font-size: 24px; font-weight: 800; color: #f87171 !important; }
     .kpi-val-green { font-size: 24px; font-weight: 800; color: #34d399 !important; }
 
-    /* Cajas de texto y selectores en tono oscuro con borde azul */
+    .ventana-variantes {
+        background-color: #112236;
+        border: 2px solid #00e5ff;
+        border-radius: 8px;
+        padding: 14px 18px;
+        margin: 10px 0 14px 0;
+        box-shadow: 0 4px 18px rgba(0, 229, 255, 0.15);
+    }
+    .variante-item {
+        background-color: #182e47;
+        border-left: 4px solid #34d399;
+        border-radius: 5px;
+        padding: 8px 12px;
+        margin-bottom: 6px;
+    }
+
     input, textarea, [data-baseweb="input"] input, [data-baseweb="base-input"] {
         background-color: #16283d !important;
         color: #ffffff !important;
@@ -48,7 +61,6 @@ st.markdown("""
         color: #ffffff !important;
         border: 1px solid #2e4a6b !important;
     }
-    /* Forzar menú desplegable flotante a oscuro con letra blanca */
     [data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="menu"], ul[role="listbox"] {
         background-color: #16283d !important;
         border: 1px solid #38bdf8 !important;
@@ -62,7 +74,6 @@ st.markdown("""
         color: #ffffff !important;
     }
 
-    /* Formularios */
     [data-testid="stForm"] {
         background-color: #122133 !important;
         border: 1px solid #263d57 !important;
@@ -70,7 +81,6 @@ st.markdown("""
         padding: 14px !important;
     }
 
-    /* Pestañas estilo escritorio */
     .stTabs [data-baseweb="tab-list"] {
         gap: 3px;
         background-color: #0d1926;
@@ -88,7 +98,6 @@ st.markdown("""
         color: #ffffff !important;
     }
 
-    /* Colores exactos de los botones superiores como en la captura */
     div[data-testid="stHorizontalBlock"] > div:nth-child(2) .stButton > button {
         background-color: #007bff !important; border-color: #007bff !important; color: #fff !important;
     }
@@ -111,7 +120,6 @@ st.markdown("""
         background-color: #007bff !important; border-color: #007bff !important; color: #ffffff !important;
     }
 
-    /* Alerta de caducidad */
     [data-testid="stAlert"] {
         background-color: #2b2112 !important;
         border: 1px solid #f59e0b !important;
@@ -164,7 +172,6 @@ def buscar_col(cols, candidatos):
                 return c
     return None
 
-# --- PANTALLA DE LOGIN ---
 if "usuario" not in st.session_state:
     st.markdown("<br><br>", unsafe_allow_html=True)
     c1, col_centro, c3 = st.columns([1.2, 1.4, 1.2])
@@ -181,7 +188,7 @@ if "usuario" not in st.session_state:
                     st.session_state["mostrar_alerta"] = True
                     st.rerun()
                 else:
-                    st.error("Usuario o contraseña incorrectos")
+                    st.error("Credenciales incorrectas.")
     st.stop()
 
 usuario = st.session_state["usuario"]
@@ -190,7 +197,7 @@ rol = st.session_state["rol"]
 try:
     datos_bd = cargar_todo_bd()
 except Exception as e:
-    st.error(f"Error al conectar con Railway: {e}")
+    st.error(f"Error de conexión: {e}")
     st.stop()
 
 df_med, cols_med = datos_bd.get("Medicamentos", (pd.DataFrame(), []))
@@ -202,8 +209,11 @@ if df_med.empty and not cols_med:
 
 col_id = cols_med[0]
 col_nombre = buscar_col(cols_med, ["nombreComercial", "nombre"])
+col_generico = buscar_col(cols_med, ["nombreGenerico", "generico"])
+col_conc = buscar_col(cols_med, ["concentracion", "dosis"])
+col_pres = buscar_col(cols_med, ["presentacion"])
+col_precio = buscar_col(cols_med, ["precioUnitario", "precio"])
 col_cad = buscar_col(cols_med, ["caducidad", "fechaCaducidad"])
-col_stock_act = buscar_col(cols_med, ["stockActual", "stock"])
 col_stock_min = buscar_col(cols_med, ["stockMinimo"])
 
 hoy = date.today()
@@ -220,19 +230,19 @@ if col_cad and not df_med.empty:
                 dias = (fecha_c - hoy).days
                 nom = row[col_nombre] if col_nombre else f"ID {row[col_id]}"
                 if dias < 0:
-                    caducados_lista.append(f"• **{nom}** (caducó el {fecha_c}, hace {abs(dias)} días)")
+                    caducados_lista.append(f"• **{nom}** (caducó el {fecha_c})")
                     ids_cad_vencer.append(row[col_id])
                 elif dias <= 30:
-                    por_vencer_lista.append(f"• **{nom}** (vence el {fecha_c}, en {dias} días)")
+                    por_vencer_lista.append(f"• **{nom}** (vence el {fecha_c})")
                     ids_cad_vencer.append(row[col_id])
             except Exception:
                 pass
 
 ids_stock_bajo = []
-if col_stock_act and col_stock_min and not df_med.empty:
+if col_stock_min and not df_med.empty:
     for _, row in df_med.iterrows():
         try:
-            if float(row[col_stock_act]) <= float(row[col_stock_min]):
+            if float(row[col_stock_min]) <= 5:
                 ids_stock_bajo.append(row[col_id])
         except Exception:
             pass
@@ -251,44 +261,41 @@ for t, (df_t, cols_t) in datos_bd.items():
     elif "proveedor" in tl:
         tabla_prov_nombre, df_prov, cols_prov = t, df_t, cols_t
 
-# --- ENCABEZADO ---
-h1, h2, h3 = st.columns([4, 2.2, 1])
+h1, h2, h3 = st.columns([3.5, 2.7, 1])
 with h1:
     st.markdown("<h3 style='color:#00e5ff !important; margin:0; font-weight:800;'>SISTEMA DE INVENTARIO — FARMACIA</h3>", unsafe_allow_html=True)
 with h2:
-    st.markdown(f"<p style='text-align:right; color:#00e5ff !important; margin-top:8px; font-size:14px;'>Rol: <b>{rol}</b> | Usuario: <b>{usuario}</b></p>", unsafe_allow_html=True)
+    fecha_hoy_str = hoy.strftime("%d/%m/%Y")
+    st.markdown(f"<p style='text-align:right; color:#00e5ff !important; margin-top:8px; font-size:14px;'>📅 <b>{fecha_hoy_str}</b> | Rol: <b>{rol}</b> | Usuario: <b>{usuario}</b></p>", unsafe_allow_html=True)
 with h3:
     if st.button("Cerrar Sesión", use_container_width=True):
         del st.session_state["usuario"]
         st.rerun()
 
-# --- TARJETAS KPI ---
 k1, k2, k3, k4, k5 = st.columns(5)
 with k1:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MEDICAMENTOS</div><div class='kpi-val-cyan'>{len(df_med)}</div></div>", unsafe_allow_html=True)
 with k2:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>CADUCADOS / POR VENCER (≤30D)</div><div class='kpi-val-yellow'>{len(caducados_lista) + len(por_vencer_lista)}</div></div>", unsafe_allow_html=True)
 with k3:
-    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>STOCK BAJO / AGOTADO</div><div class='kpi-val-red'>{len(ids_stock_bajo)}</div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>STOCK MÍNIMO CRÍTICO (≤5)</div><div class='kpi-val-red'>{len(ids_stock_bajo)}</div></div>", unsafe_allow_html=True)
 with k4:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MERMAS REGISTRADAS</div><div class='kpi-val-red'>{len(df_mer)}</div></div>", unsafe_allow_html=True)
 with k5:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MOVIMIENTOS RECIENTES</div><div class='kpi-val-green'>{len(df_mov)}</div></div>", unsafe_allow_html=True)
 
-# --- AVISO DE CADUCIDAD ---
 if st.session_state.get("mostrar_alerta", False):
-    with st.warning("⚠️ **Alerta de Caducidad en Farmacia**"):
+    with st.warning("⚠️ **Alertas de Caducidad**"):
         if caducados_lista:
-            st.markdown("**MEDICAMENTOS CADUCADOS:**\n" + "\n".join(caducados_lista))
+            st.markdown("**Caducados:**\n" + "\n".join(caducados_lista))
         if por_vencer_lista:
-            st.markdown("**POR CADUCAR (≤ 30 días):**\n" + "\n".join(por_vencer_lista))
+            st.markdown("**Por caducar (≤ 30 días):**\n" + "\n".join(por_vencer_lista))
         if not caducados_lista and not por_vencer_lista:
-            st.markdown("No hay medicamentos caducados ni próximos a vencer en los próximos 30 días.")
+            st.markdown("Sin medicamentos próximos a caducar.")
         if st.button("Aceptar"):
             st.session_state["mostrar_alerta"] = False
             st.rerun()
 
-# --- BARRA DE BÚSQUEDA Y FILTROS (CON BOTÓN BUSCAR INCLUIDO COMO EN LA CAPTURA) ---
 if "filtro_vista" not in st.session_state:
     st.session_state["filtro_vista"] = "todos"
 if "texto_busqueda_activa" not in st.session_state:
@@ -296,7 +303,12 @@ if "texto_busqueda_activa" not in st.session_state:
 
 b1, b2, b3, b4, b5, b6, b7 = st.columns([2.6, 0.9, 1, 1.1, 1.1, 1.4, 1.2])
 with b1:
-    entrada_busq = st.text_input("Buscar:", value=st.session_state["texto_busqueda_activa"], label_visibility="collapsed", placeholder="Buscar medicamento o SKU...")
+    entrada_busq = st.text_input(
+        "Buscar:",
+        value=st.session_state["texto_busqueda_activa"],
+        label_visibility="collapsed",
+        placeholder="Buscar medicamento, compuesto o gramaje..."
+    )
 with b2:
     if st.button("Buscar", use_container_width=True):
         st.session_state["texto_busqueda_activa"] = entrada_busq
@@ -322,13 +334,52 @@ with b7:
     csv_data = df_med.to_csv(index=False).encode("utf-8")
     st.download_button("Exportar CSV", data=csv_data, file_name="inventario_farmacia.csv", mime="text/csv", use_container_width=True)
 
-# --- PANEL CENTRAL (MISMO ORDEN QUE LA CAPTURA: FORMULARIO IZQUIERDA + OPERACIONES DERECHA) ---
+busq_actual = entrada_busq.strip() if entrada_busq.strip() != st.session_state["texto_busqueda_activa"].strip() else st.session_state["texto_busqueda_activa"].strip()
+
+if busq_actual and not df_med.empty:
+    cols_busqueda = [c for c in [col_nombre, col_generico, col_conc, col_pres] if c]
+    if not cols_busqueda:
+        cols_busqueda = cols_med
+    mask_var = df_med[cols_busqueda].astype(str).apply(
+        lambda col: col.str.contains(busq_actual, case=False, na=False)
+    ).any(axis=1)
+    df_variantes = df_med[mask_var]
+
+    st.markdown("<div class='ventana-variantes'>", unsafe_allow_html=True)
+    v_col1, v_col2 = st.columns([5, 1])
+    with v_col1:
+        st.markdown(f"<h4 style='color:#00e5ff !important; margin:0;'>Resultados para «{busq_actual}» ({len(df_variantes)})</h4>", unsafe_allow_html=True)
+    with v_col2:
+        if st.button("Cerrar ✖", use_container_width=True):
+            st.session_state["texto_busqueda_activa"] = ""
+            st.rerun()
+
+    for _, vr in df_variantes.iterrows():
+        vid = vr[col_id]
+        vnom = vr[col_nombre] if col_nombre else ""
+        vgen = vr[col_generico] if col_generico else ""
+        vconc = vr[col_conc] if col_conc else ""
+        vpres = vr[col_pres] if col_pres else ""
+        vprec = f"${float(vr[col_precio]):.2f}" if (col_precio and pd.notna(vr[col_precio])) else "N/D"
+        vsmin = vr[col_stock_min] if (col_stock_min and pd.notna(vr[col_stock_min])) else "N/D"
+        vcad = vr[col_cad] if (col_cad and pd.notna(vr[col_cad])) else "Sin fecha"
+        st.markdown(
+            f"<div class='variante-item'>"
+            f"<b>[ID {vid}] {vnom}</b> — {vgen} | "
+            f"Concentración: <b>{vconc}</b> | Presentación: {vpres} | "
+            f"Precio: <span style='color:#34d399; font-weight:bold;'>{vprec}</span> | "
+            f"Stock Mínimo: <b>{vsmin}</b> | Caducidad: <b>{vcad}</b>"
+            f"</div>",
+            unsafe_allow_html=True
+        )
+    st.markdown("</div>", unsafe_allow_html=True)
+
 col_izq, col_der = st.columns([2.2, 1])
 
 with col_izq:
     st.markdown("<h4 style='color:#00e5ff !important; margin-bottom:4px;'>Datos del Medicamento</h4>", unsafe_allow_html=True)
     if usuario == "cajero_turno":
-        st.info("Permisos de Cajero: puedes consultar inventario y registrar entradas o salidas.")
+        st.info("Modo consulta.")
     else:
         opciones_crud = ["Guardar", "Modificar"] + (["Eliminar"] if usuario == "admin_gerente" else [])
         accion = st.radio("Acción:", opciones_crud, horizontal=True)
@@ -344,7 +395,8 @@ with col_izq:
                 fc1, fc2 = st.columns(2)
                 for idx, cname in enumerate(cols_editables):
                     with (fc1 if idx % 2 == 0 else fc2):
-                        valores_form[cname] = st.text_input(cname)
+                        ayuda = "AAAA-MM-DD" if "cad" in cname.lower() else ""
+                        valores_form[cname] = st.text_input(cname, placeholder=ayuda)
                         
             if st.form_submit_button(accion, type="primary"):
                 try:
@@ -357,7 +409,7 @@ with col_izq:
                         cur.execute(f"INSERT INTO Medicamentos ({cols_str}) VALUES ({phs})", vals)
                         conn.commit()
                         st.cache_data.clear()
-                        st.success("Medicamento guardado en la base de datos.")
+                        st.success("Registro guardado.")
                         st.rerun()
                     elif accion == "Modificar":
                         set_str = ", ".join([f"{c}=%s" for c in cols_editables])
@@ -365,36 +417,36 @@ with col_izq:
                         cur.execute(f"UPDATE Medicamentos SET {set_str} WHERE {col_id}=%s", vals)
                         conn.commit()
                         st.cache_data.clear()
-                        st.success("Medicamento modificado en la base de datos.")
+                        st.success("Registro actualizado.")
                         st.rerun()
                     elif accion == "Eliminar" and usuario == "admin_gerente":
                         cur.execute(f"DELETE FROM Medicamentos WHERE {col_id}=%s", (id_target,))
                         conn.commit()
                         st.cache_data.clear()
-                        st.success("Medicamento eliminado de la base de datos.")
+                        st.success("Registro eliminado.")
                         st.rerun()
                     cur.close()
                     conn.close()
                 except Exception as e:
-                    st.error(f"Error en BD: {e}")
+                    st.error(f"Error: {e}")
 
 with col_der:
     tab_op1, tab_op2, tab_op3 = st.tabs(["Entradas / Salidas", "Inventario Rápido", "Mermas"])
-    opciones_med = {f"{r[col_id]} - {r[col_nombre] if col_nombre else ''}": r[col_id] for _, r in df_med.iterrows()} if not df_med.empty else {}
+    opciones_med = {f"{r[col_id]} - {r[col_nombre] if col_nombre else ''} ({r[col_conc] if col_conc else ''})": r[col_id] for _, r in df_med.iterrows()} if not df_med.empty else {}
     
     with tab_op1:
         with st.form("form_movimiento"):
-            med_sel = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin medicamentos"])
+            med_sel = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin registros"])
             tipo_mov = st.selectbox("Tipo de Movimiento:", ["ENTRADA", "SALIDA"])
             cant_mov = st.number_input("Cantidad:", min_value=1, step=1)
-            motivo_mov = st.text_input("Motivo / Observación:", value="Movimiento de inventario")
-            if st.form_submit_button("Registrar Movimiento", use_container_width=True, type="primary") and opciones_med and col_stock_act:
+            motivo_mov = st.text_input("Motivo:", value="")
+            if st.form_submit_button("Registrar Movimiento", use_container_width=True, type="primary") and opciones_med and col_stock_min:
                 try:
                     id_m = opciones_med[med_sel]
                     op = "+" if tipo_mov == "ENTRADA" else "-"
                     conn = conectar()
                     cur = conn.cursor()
-                    cur.execute(f"UPDATE Medicamentos SET {col_stock_act} = GREATEST(0, COALESCE({col_stock_act},0) {op} %s) WHERE {col_id}=%s", (cant_mov, id_m))
+                    cur.execute(f"UPDATE Medicamentos SET {col_stock_min} = GREATEST(0, COALESCE({col_stock_min},0) {op} %s) WHERE {col_id}=%s", (cant_mov, id_m))
                     if tabla_mov_nombre and len(cols_mov) >= 5:
                         c_ins = cols_mov[1:]
                         vals_m = []
@@ -412,43 +464,43 @@ with col_der:
                     cur.close()
                     conn.close()
                     st.cache_data.clear()
-                    st.success("Movimiento registrado en Railway.")
+                    st.success("Movimiento registrado.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
 
     with tab_op2:
         with st.form("form_conteo"):
-            med_c = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin medicamentos"])
-            conteo_fisico = st.number_input("Conteo Físico Actual:", min_value=0, step=1)
-            nota_inv = st.text_input("Nota de Inventario:", value="Conteo físico rápido")
-            if st.form_submit_button("Aplicar Conteo Rápido", use_container_width=True, type="primary") and opciones_med and col_stock_act:
+            med_c = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin registros"])
+            conteo_fisico = st.number_input("Nuevo valor:", min_value=0, step=1)
+            nota_inv = st.text_input("Nota:", value="")
+            if st.form_submit_button("Aplicar Conteo", use_container_width=True, type="primary") and opciones_med and col_stock_min:
                 try:
                     id_m = opciones_med[med_c]
                     conn = conectar()
                     cur = conn.cursor()
-                    cur.execute(f"UPDATE Medicamentos SET {col_stock_act} = %s WHERE {col_id}=%s", (conteo_fisico, id_m))
+                    cur.execute(f"UPDATE Medicamentos SET {col_stock_min} = %s WHERE {col_id}=%s", (conteo_fisico, id_m))
                     conn.commit()
                     cur.close()
                     conn.close()
                     st.cache_data.clear()
-                    st.success("Conteo aplicado en Railway.")
+                    st.success("Conteo actualizado.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
 
     with tab_op3:
         with st.form("form_merma"):
-            med_mer = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin medicamentos"])
-            tipo_mer = st.selectbox("Tipo de Merma:", ["Caducidad vencida", "Daño / Rotura", "Extravío"])
-            cant_mer = st.number_input("Unidades en Merma:", min_value=1, step=1)
-            det_mer = st.text_input("Detalle / Motivo:", value="caducidad")
-            if st.form_submit_button("Registrar Merma", use_container_width=True, type="primary") and opciones_med and col_stock_act:
+            med_mer = st.selectbox("Medicamento:", list(opciones_med.keys()) if opciones_med else ["Sin registros"])
+            tipo_mer = st.selectbox("Motivo:", ["Caducidad", "Daño / Rotura", "Extravío"])
+            cant_mer = st.number_input("Cantidad:", min_value=1, step=1)
+            det_mer = st.text_input("Detalle:", value="")
+            if st.form_submit_button("Registrar Merma", use_container_width=True, type="primary") and opciones_med and col_stock_min:
                 try:
                     id_m = opciones_med[med_mer]
                     conn = conectar()
                     cur = conn.cursor()
-                    cur.execute(f"UPDATE Medicamentos SET {col_stock_act} = GREATEST(0, COALESCE({col_stock_act},0) - %s) WHERE {col_id}=%s", (cant_mer, id_m))
+                    cur.execute(f"UPDATE Medicamentos SET {col_stock_min} = GREATEST(0, COALESCE({col_stock_min},0) - %s) WHERE {col_id}=%s", (cant_mer, id_m))
                     if tabla_mer_nombre and len(cols_mer) >= 5:
                         c_ins = cols_mer[1:]
                         vals_mr = []
@@ -466,44 +518,38 @@ with col_der:
                     cur.close()
                     conn.close()
                     st.cache_data.clear()
-                    st.success("Merma registrada en Railway.")
+                    st.success("Merma registrada.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
 
-# --- 4 PESTAÑAS INFERIORES CON LAS TABLAS (IGUAL QUE LA CAPTURA) ---
 st.markdown("<br>", unsafe_allow_html=True)
-t1, t2, t3, t4 = st.tabs(["Medicamentos", "Movimientos (Entradas / Salidas)", "Mermas", "Directorio de Proveedores"])
+t1, t2, t3, t4 = st.tabs(["Medicamentos", "Movimientos", "Mermas", "Proveedores"])
 
 with t1:
     df_mostrar = df_med.copy()
-    etiqueta_filtro = "Todos los medicamentos"
     if st.session_state["filtro_vista"] == "caducar":
         df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_cad_vencer)]
-        etiqueta_filtro = "Filtro activo: Caducados o por vencer (≤ 30 días)"
     elif st.session_state["filtro_vista"] == "stock_bajo":
         df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_stock_bajo)]
-        etiqueta_filtro = "Filtro activo: Stock bajo o agotado"
-    busq_actual = st.session_state["texto_busqueda_activa"].strip() or entrada_busq.strip()
     if busq_actual:
         mask = df_mostrar.astype(str).apply(lambda col: col.str.contains(busq_actual, case=False, na=False)).any(axis=1)
         df_mostrar = df_mostrar[mask]
-        etiqueta_filtro += f" | Búsqueda: '{busq_actual}'"
         
-    st.caption(f"{etiqueta_filtro} — Mostrando **{len(df_mostrar)}** registro(s)")
+    st.caption(f"Registros mostrados: **{len(df_mostrar)}**")
     st.dataframe(df_mostrar, use_container_width=True, hide_index=True)
 
 with t2:
     if not df_mov.empty:
         st.dataframe(df_mov, use_container_width=True, hide_index=True)
     else:
-        st.info("No hay movimientos registrados todavía en Railway.")
+        st.info("Sin movimientos registrados.")
 
 with t3:
     if not df_mer.empty:
         st.dataframe(df_mer, use_container_width=True, hide_index=True)
     else:
-        st.info("No hay mermas registradas todavía en Railway.")
+        st.info("Sin mermas registradas.")
 
 with t4:
     if tabla_prov_nombre and usuario != "cajero_turno":
@@ -524,11 +570,11 @@ with t4:
                     cur.close()
                     conn.close()
                     st.cache_data.clear()
-                    st.success("Proveedor guardado.")
+                    st.success("Proveedor agregado.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
     if not df_prov.empty:
         st.dataframe(df_prov, use_container_width=True, hide_index=True)
     else:
-        st.info("Sin proveedores registrados en Railway.")
+        st.info("Sin proveedores registrados.")
