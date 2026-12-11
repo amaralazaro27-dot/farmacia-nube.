@@ -5,7 +5,7 @@ from datetime import datetime, date
 
 st.set_page_config(page_title="Sistema de Inventario — Farmacia", layout="wide")
 
-# --- ESTILO VISUAL IDÉNTICO A LA CAPTURA DE TU COMPAÑERA ---
+
 st.markdown("""
 <style>
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
