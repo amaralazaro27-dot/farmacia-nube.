@@ -5,7 +5,7 @@ from datetime import datetime, date
 
 st.set_page_config(page_title="Sistema de Inventario — Farmacia", layout="wide")
 
-# --- ESTILO VISUAL IDÉNTICO A LA APP DE ESCRITORIO DEL EQUIPO ---
+# --- ESTILO VISUAL IDÉNTICO A LA CAPTURA DE TU COMPAÑERA ---
 st.markdown("""
 <style>
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
@@ -15,26 +15,28 @@ st.markdown("""
     h1, h2, h3, h4, h5, h6, p, span, label, div, .stMarkdown, [data-testid="stWidgetLabel"] p {
         color: #f1f5f9 !important;
     }
+
+    /* Tarjetas KPI superiores */
     .kpi-card {
-        background-color: #142436;
+        background-color: #132336;
         border: 1px solid #263d57;
         border-radius: 6px;
-        padding: 12px 16px;
-        margin-bottom: 10px;
+        padding: 10px 14px;
+        margin-bottom: 8px;
     }
     .kpi-title {
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 700;
         color: #94a3b8 !important;
         text-transform: uppercase;
-        letter-spacing: 0.6px;
-        margin-bottom: 4px;
+        letter-spacing: 0.5px;
     }
-    .kpi-val-cyan { font-size: 26px; font-weight: 800; color: #00e5ff !important; }
-    .kpi-val-yellow { font-size: 26px; font-weight: 800; color: #facc15 !important; }
-    .kpi-val-red { font-size: 26px; font-weight: 800; color: #f87171 !important; }
-    .kpi-val-green { font-size: 26px; font-weight: 800; color: #34d399 !important; }
+    .kpi-val-cyan { font-size: 24px; font-weight: 800; color: #00e5ff !important; }
+    .kpi-val-yellow { font-size: 24px; font-weight: 800; color: #facc15 !important; }
+    .kpi-val-red { font-size: 24px; font-weight: 800; color: #f87171 !important; }
+    .kpi-val-green { font-size: 24px; font-weight: 800; color: #34d399 !important; }
 
+    /* Cajas de texto y selectores en tono oscuro con borde azul */
     input, textarea, [data-baseweb="input"] input, [data-baseweb="base-input"] {
         background-color: #16283d !important;
         color: #ffffff !important;
@@ -46,57 +48,73 @@ st.markdown("""
         color: #ffffff !important;
         border: 1px solid #2e4a6b !important;
     }
-    [data-baseweb="popover"] ul, [data-baseweb="menu"] {
+    /* Forzar menú desplegable flotante a oscuro con letra blanca */
+    [data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="menu"], ul[role="listbox"] {
         background-color: #16283d !important;
+        border: 1px solid #38bdf8 !important;
     }
-    [data-baseweb="menu"] li {
+    ul[role="listbox"] li, [data-baseweb="menu"] li, [role="option"] {
+        background-color: #16283d !important;
         color: #ffffff !important;
     }
-    [data-baseweb="menu"] li:hover {
-        background-color: #0284c7 !important;
+    ul[role="listbox"] li:hover, [data-baseweb="menu"] li:hover, [role="option"]:hover {
+        background-color: #007bff !important;
+        color: #ffffff !important;
     }
+
+    /* Formularios */
     [data-testid="stForm"] {
         background-color: #122133 !important;
-        border: 1px solid #243b55 !important;
+        border: 1px solid #263d57 !important;
         border-radius: 6px !important;
-        padding: 16px !important;
+        padding: 14px !important;
     }
+
+    /* Pestañas estilo escritorio */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 4px;
+        gap: 3px;
         background-color: #0d1926;
         border-bottom: 1px solid #263d57;
     }
     .stTabs [data-baseweb="tab"] {
         background-color: #1b2e44 !important;
-        color: #cbd5e1 !important;
+        color: #e2e8f0 !important;
         border-radius: 4px 4px 0 0 !important;
-        padding: 8px 16px !important;
+        padding: 7px 14px !important;
         font-weight: 600 !important;
     }
     .stTabs [aria-selected="true"] {
         background-color: #007bff !important;
         color: #ffffff !important;
     }
-    .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {
-        background-color: #1e354f !important;
-        color: #ffffff !important;
-        border: 1px solid #35567a !important;
-        font-weight: 600 !important;
-        border-radius: 4px !important;
+
+    /* Colores exactos de los botones superiores como en la captura */
+    div[data-testid="stHorizontalBlock"] > div:nth-child(2) .stButton > button {
+        background-color: #007bff !important; border-color: #007bff !important; color: #fff !important;
     }
-    .stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
-        border-color: #00e5ff !important;
-        background-color: #264363 !important;
+    div[data-testid="stHorizontalBlock"] > div:nth-child(3) .stButton > button {
+        background-color: #2c3e50 !important; border-color: #46627f !important; color: #fff !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(4) .stButton > button {
+        background-color: #d97706 !important; border-color: #d97706 !important; color: #fff !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(5) .stButton > button {
+        background-color: #dc3545 !important; border-color: #dc3545 !important; color: #fff !important;
+    }
+    div[data-testid="stHorizontalBlock"] > div:nth-child(6) .stButton > button {
+        background-color: #e11d48 !important; border-color: #e11d48 !important; color: #fff !important;
+    }
+    .stDownloadButton > button {
+        background-color: #059669 !important; border-color: #059669 !important; color: #fff !important;
     }
     button[kind="primary"], [data-testid="stFormSubmitButton"] > button[kind="primary"] {
-        background-color: #007bff !important;
-        border-color: #007bff !important;
-        color: #ffffff !important;
+        background-color: #007bff !important; border-color: #007bff !important; color: #ffffff !important;
     }
+
+    /* Alerta de caducidad */
     [data-testid="stAlert"] {
         background-color: #2b2112 !important;
         border: 1px solid #f59e0b !important;
-        color: #fef3c7 !important;
     }
     [data-testid="stAlert"] p, [data-testid="stAlert"] li, [data-testid="stAlert"] strong {
         color: #fef3c7 !important;
@@ -119,14 +137,12 @@ def conectar():
         database="GestionFarmacia"
     )
 
-# Caché en memoria para que filtrar y navegar sea instantáneo sin oscurecer la pantalla
 @st.cache_data(ttl=60, show_spinner=False)
 def cargar_todo_bd():
     conn = conectar()
     cur = conn.cursor()
     cur.execute("SHOW TABLES")
     tablas = [t[0] for t in cur.fetchall()]
-    
     datos = {}
     for t in tablas:
         cur.execute(f"SELECT * FROM {t}")
@@ -153,11 +169,10 @@ if "usuario" not in st.session_state:
     st.markdown("<br><br>", unsafe_allow_html=True)
     c1, col_centro, c3 = st.columns([1.2, 1.4, 1.2])
     with col_centro:
-        st.markdown("<h2 style='text-align:center; color:#00e5ff !important; letter-spacing:1px;'>SISTEMA DE GESTIÓN DE FARMACIA</h2>", unsafe_allow_html=True)
+        st.markdown("<h2 style='text-align:center; color:#00e5ff !important;'>SISTEMA DE GESTIÓN DE FARMACIA</h2>", unsafe_allow_html=True)
         with st.form("login_form"):
             u_in = st.text_input("Usuario:")
             p_in = st.text_input("Contraseña:", type="password")
-            st.markdown("<br>", unsafe_allow_html=True)
             if st.form_submit_button("INGRESAR", use_container_width=True, type="primary"):
                 u_clean = u_in.strip()
                 if u_clean in USUARIOS and USUARIOS[u_clean]["password"] == p_in:
@@ -172,11 +187,10 @@ if "usuario" not in st.session_state:
 usuario = st.session_state["usuario"]
 rol = st.session_state["rol"]
 
-# --- CARGAR DATOS ---
 try:
     datos_bd = cargar_todo_bd()
 except Exception as e:
-    st.error(f"Error al conectar con la base de datos en Railway: {e}")
+    st.error(f"Error al conectar con Railway: {e}")
     st.stop()
 
 df_med, cols_med = datos_bd.get("Medicamentos", (pd.DataFrame(), []))
@@ -274,101 +288,47 @@ if st.session_state.get("mostrar_alerta", False):
             st.session_state["mostrar_alerta"] = False
             st.rerun()
 
-# --- BARRA DE BÚSQUEDA Y FILTROS ---
+# --- BARRA DE BÚSQUEDA Y FILTROS (CON BOTÓN BUSCAR INCLUIDO COMO EN LA CAPTURA) ---
 if "filtro_vista" not in st.session_state:
     st.session_state["filtro_vista"] = "todos"
+if "texto_busqueda_activa" not in st.session_state:
+    st.session_state["texto_busqueda_activa"] = ""
 
-b1, b2, b3, b4, b5, b6 = st.columns([3, 1, 1.2, 1.2, 1.5, 1.3])
+b1, b2, b3, b4, b5, b6, b7 = st.columns([2.6, 0.9, 1, 1.1, 1.1, 1.4, 1.2])
 with b1:
-    texto_busqueda = st.text_input("Buscar:", label_visibility="collapsed", placeholder="Buscar por nombre comercial o SKU...")
+    entrada_busq = st.text_input("Buscar:", value=st.session_state["texto_busqueda_activa"], label_visibility="collapsed", placeholder="Buscar medicamento o SKU...")
 with b2:
-    if st.button("Ver Todos", use_container_width=True):
-        st.session_state["filtro_vista"] = "todos"
+    if st.button("Buscar", use_container_width=True):
+        st.session_state["texto_busqueda_activa"] = entrada_busq
         st.rerun()
 with b3:
+    if st.button("Ver Todos", use_container_width=True):
+        st.session_state["filtro_vista"] = "todos"
+        st.session_state["texto_busqueda_activa"] = ""
+        st.rerun()
+with b4:
     if st.button("Por Caducar", use_container_width=True):
         st.session_state["filtro_vista"] = "caducar"
         st.rerun()
-with b4:
+with b5:
     if st.button("Stock Bajo", use_container_width=True):
         st.session_state["filtro_vista"] = "stock_bajo"
         st.rerun()
-with b5:
-    if st.button("Alertas Caducidad", type="primary", use_container_width=True):
+with b6:
+    if st.button("Alertas Caducidad", use_container_width=True):
         st.session_state["mostrar_alerta"] = True
         st.rerun()
-with b6:
+with b7:
     csv_data = df_med.to_csv(index=False).encode("utf-8")
     st.download_button("Exportar CSV", data=csv_data, file_name="inventario_farmacia.csv", mime="text/csv", use_container_width=True)
 
-# --- TABLA DE DATOS ARRIBA PARA VER EL RESULTADO DE LOS BOTONES AL INSTANTE ---
-t1, t2, t3, t4 = st.tabs(["Medicamentos", "Movimientos (Entradas / Salidas)", "Mermas", "Directorio de Proveedores"])
-
-with t1:
-    df_mostrar = df_med.copy()
-    etiqueta_filtro = "Todos los medicamentos"
-    if st.session_state["filtro_vista"] == "caducar":
-        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_cad_vencer)]
-        etiqueta_filtro = "Filtro activo: Caducados o por vencer (≤ 30 días)"
-    elif st.session_state["filtro_vista"] == "stock_bajo":
-        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_stock_bajo)]
-        etiqueta_filtro = "Filtro activo: Stock bajo o agotado"
-    if texto_busqueda.strip():
-        mask = df_mostrar.astype(str).apply(lambda col: col.str.contains(texto_busqueda.strip(), case=False, na=False)).any(axis=1)
-        df_mostrar = df_mostrar[mask]
-        etiqueta_filtro += f" | Búsqueda: '{texto_busqueda.strip()}'"
-        
-    st.caption(f"{etiqueta_filtro} — Mostrando **{len(df_mostrar)}** registro(s)")
-    st.dataframe(df_mostrar, use_container_width=True, hide_index=True)
-
-with t2:
-    if not df_mov.empty:
-        st.dataframe(df_mov, use_container_width=True, hide_index=True)
-    else:
-        st.info("No hay movimientos registrados todavía en Railway.")
-
-with t3:
-    if not df_mer.empty:
-        st.dataframe(df_mer, use_container_width=True, hide_index=True)
-    else:
-        st.info("No hay mermas registradas todavía en Railway.")
-
-with t4:
-    if not df_prov.empty:
-        st.dataframe(df_prov, use_container_width=True, hide_index=True)
-    else:
-        st.info("Sin proveedores registrados en Railway.")
-    if tabla_prov_nombre and usuario != "cajero_turno":
-        with st.form("form_proveedor"):
-            c_p_edit = cols_prov[1:]
-            p_cols = st.columns(3)
-            vals_p = {}
-            for idx, cp in enumerate(c_p_edit):
-                with p_cols[idx % 3]:
-                    vals_p[cp] = st.text_input(cp)
-            if st.form_submit_button("Agregar Proveedor", type="primary"):
-                try:
-                    conn = conectar()
-                    cur = conn.cursor()
-                    cur.execute(f"INSERT INTO {tabla_prov_nombre} ({', '.join(c_p_edit)}) VALUES ({', '.join(['%s']*len(c_p_edit))})",
-                                [vals_p[c] if vals_p[c].strip() != "" else None for c in c_p_edit])
-                    conn.commit()
-                    cur.close()
-                    conn.close()
-                    st.cache_data.clear()
-                    st.success("Proveedor guardado.")
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Error: {e}")
-
-# --- PANEL INFERIOR: DATOS DEL MEDICAMENTO + OPERACIONES RÁPIDAS ---
-st.markdown("<br>", unsafe_allow_html=True)
+# --- PANEL CENTRAL (MISMO ORDEN QUE LA CAPTURA: FORMULARIO IZQUIERDA + OPERACIONES DERECHA) ---
 col_izq, col_der = st.columns([2.2, 1])
 
 with col_izq:
-    st.markdown("<h4 style='color:#00e5ff !important; margin-bottom:6px;'>Datos del Medicamento</h4>", unsafe_allow_html=True)
+    st.markdown("<h4 style='color:#00e5ff !important; margin-bottom:4px;'>Datos del Medicamento</h4>", unsafe_allow_html=True)
     if usuario == "cajero_turno":
-        st.info("Permisos de Cajero: puedes consultar inventario, usar filtros y registrar entradas o salidas.")
+        st.info("Permisos de Cajero: puedes consultar inventario y registrar entradas o salidas.")
     else:
         opciones_crud = ["Guardar", "Modificar"] + (["Eliminar"] if usuario == "admin_gerente" else [])
         accion = st.radio("Acción:", opciones_crud, horizontal=True)
@@ -405,7 +365,7 @@ with col_izq:
                         cur.execute(f"UPDATE Medicamentos SET {set_str} WHERE {col_id}=%s", vals)
                         conn.commit()
                         st.cache_data.clear()
-                        st.success("Medicamento actualizado en la base de datos.")
+                        st.success("Medicamento modificado en la base de datos.")
                         st.rerun()
                     elif accion == "Eliminar" and usuario == "admin_gerente":
                         cur.execute(f"DELETE FROM Medicamentos WHERE {col_id}=%s", (id_target,))
@@ -452,7 +412,7 @@ with col_der:
                     cur.close()
                     conn.close()
                     st.cache_data.clear()
-                    st.success("Movimiento guardado en Railway.")
+                    st.success("Movimiento registrado en Railway.")
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
@@ -510,3 +470,65 @@ with col_der:
                     st.rerun()
                 except Exception as e:
                     st.error(f"Error: {e}")
+
+# --- 4 PESTAÑAS INFERIORES CON LAS TABLAS (IGUAL QUE LA CAPTURA) ---
+st.markdown("<br>", unsafe_allow_html=True)
+t1, t2, t3, t4 = st.tabs(["Medicamentos", "Movimientos (Entradas / Salidas)", "Mermas", "Directorio de Proveedores"])
+
+with t1:
+    df_mostrar = df_med.copy()
+    etiqueta_filtro = "Todos los medicamentos"
+    if st.session_state["filtro_vista"] == "caducar":
+        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_cad_vencer)]
+        etiqueta_filtro = "Filtro activo: Caducados o por vencer (≤ 30 días)"
+    elif st.session_state["filtro_vista"] == "stock_bajo":
+        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_stock_bajo)]
+        etiqueta_filtro = "Filtro activo: Stock bajo o agotado"
+    busq_actual = st.session_state["texto_busqueda_activa"].strip() or entrada_busq.strip()
+    if busq_actual:
+        mask = df_mostrar.astype(str).apply(lambda col: col.str.contains(busq_actual, case=False, na=False)).any(axis=1)
+        df_mostrar = df_mostrar[mask]
+        etiqueta_filtro += f" | Búsqueda: '{busq_actual}'"
+        
+    st.caption(f"{etiqueta_filtro} — Mostrando **{len(df_mostrar)}** registro(s)")
+    st.dataframe(df_mostrar, use_container_width=True, hide_index=True)
+
+with t2:
+    if not df_mov.empty:
+        st.dataframe(df_mov, use_container_width=True, hide_index=True)
+    else:
+        st.info("No hay movimientos registrados todavía en Railway.")
+
+with t3:
+    if not df_mer.empty:
+        st.dataframe(df_mer, use_container_width=True, hide_index=True)
+    else:
+        st.info("No hay mermas registradas todavía en Railway.")
+
+with t4:
+    if tabla_prov_nombre and usuario != "cajero_turno":
+        with st.form("form_proveedor"):
+            c_p_edit = cols_prov[1:]
+            p_cols = st.columns(3)
+            vals_p = {}
+            for idx, cp in enumerate(c_p_edit):
+                with p_cols[idx % 3]:
+                    vals_p[cp] = st.text_input(cp)
+            if st.form_submit_button("Agregar Proveedor", type="primary"):
+                try:
+                    conn = conectar()
+                    cur = conn.cursor()
+                    cur.execute(f"INSERT INTO {tabla_prov_nombre} ({', '.join(c_p_edit)}) VALUES ({', '.join(['%s']*len(c_p_edit))})",
+                                [vals_p[c] if vals_p[c].strip() != "" else None for c in c_p_edit])
+                    conn.commit()
+                    cur.close()
+                    conn.close()
+                    st.cache_data.clear()
+                    st.success("Proveedor guardado.")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Error: {e}")
+    if not df_prov.empty:
+        st.dataframe(df_prov, use_container_width=True, hide_index=True)
+    else:
+        st.info("Sin proveedores registrados en Railway.")
