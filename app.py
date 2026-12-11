@@ -34,6 +34,19 @@ st.markdown("""
     .kpi-val-red { font-size: 24px; font-weight: 800; color: #f87171 !important; }
     .kpi-val-green { font-size: 24px; font-weight: 800; color: #34d399 !important; }
 
+    .banner-caducados {
+        background-color: #3b151e;
+        border: 1px solid #f87171;
+        border-left: 5px solid #ef4444;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin: 8px 0 12px 0;
+        color: #fee2e2 !important;
+    }
+    .banner-caducados strong {
+        color: #fca5a5 !important;
+    }
+
     .ventana-variantes {
         background-color: #112236;
         border: 2px solid #00e5ff;
@@ -219,7 +232,8 @@ col_stock_min = buscar_col(cols_med, ["stockMinimo"])
 hoy = date.today()
 caducados_lista = []
 por_vencer_lista = []
-ids_cad_vencer = []
+ids_caducados = []
+ids_por_vencer = []
 
 if col_cad and not df_med.empty:
     for _, row in df_med.iterrows():
@@ -231,10 +245,10 @@ if col_cad and not df_med.empty:
                 nom = row[col_nombre] if col_nombre else f"ID {row[col_id]}"
                 if dias < 0:
                     caducados_lista.append(f"• **{nom}** (caducó el {fecha_c})")
-                    ids_cad_vencer.append(row[col_id])
+                    ids_caducados.append(row[col_id])
                 elif dias <= 30:
                     por_vencer_lista.append(f"• **{nom}** (vence el {fecha_c})")
-                    ids_cad_vencer.append(row[col_id])
+                    ids_por_vencer.append(row[col_id])
             except Exception:
                 pass
 
@@ -276,22 +290,32 @@ k1, k2, k3, k4, k5 = st.columns(5)
 with k1:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MEDICAMENTOS</div><div class='kpi-val-cyan'>{len(df_med)}</div></div>", unsafe_allow_html=True)
 with k2:
-    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>CADUCADOS / POR VENCER (≤30D)</div><div class='kpi-val-yellow'>{len(caducados_lista) + len(por_vencer_lista)}</div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>CADUCADOS</div><div class='kpi-val-red'>{len(ids_caducados)}</div></div>", unsafe_allow_html=True)
 with k3:
-    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>STOCK MÍNIMO CRÍTICO (≤5)</div><div class='kpi-val-red'>{len(ids_stock_bajo)}</div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>POR CADUCAR (≤30D)</div><div class='kpi-val-yellow'>{len(ids_por_vencer)}</div></div>", unsafe_allow_html=True)
 with k4:
-    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MERMAS REGISTRADAS</div><div class='kpi-val-red'>{len(df_mer)}</div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>STOCK MÍNIMO CRÍTICO (≤5)</div><div class='kpi-val-red'>{len(ids_stock_bajo)}</div></div>", unsafe_allow_html=True)
 with k5:
-    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MOVIMIENTOS RECIENTES</div><div class='kpi-val-green'>{len(df_mov)}</div></div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MERMAS / MOVIMIENTOS</div><div class='kpi-val-green'>{len(df_mer)} / {len(df_mov)}</div></div>", unsafe_allow_html=True)
 
+# Aviso automático persistente mientras existan medicamentos ya caducados sin dar de baja
+if ids_caducados:
+    items_html = "<br>".join([c.replace("**", "<b>").replace("**", "</b>") for c in caducados_lista])
+    st.markdown(
+        f"<div class='banner-caducados'>"
+        f"🚨 <strong>Aviso de Productos Caducados ({len(ids_caducados)}):</strong> Tienes medicamentos vencidos en inventario. Retíralos y regístralos en <strong>Mermas</strong>.<br>"
+        f"{items_html}"
+        f"</div>",
+        unsafe_allow_html=True
+    )
+
+# Aviso de próximos a caducar al iniciar sesión
 if st.session_state.get("mostrar_alerta", False):
-    with st.warning("⚠️ **Alertas de Caducidad**"):
-        if caducados_lista:
-            st.markdown("**Caducados:**\n" + "\n".join(caducados_lista))
+    with st.warning("⚠️ **Próximos a Caducar (≤ 30 días)**"):
         if por_vencer_lista:
-            st.markdown("**Por caducar (≤ 30 días):**\n" + "\n".join(por_vencer_lista))
-        if not caducados_lista and not por_vencer_lista:
-            st.markdown("Sin medicamentos próximos a caducar.")
+            st.markdown("\n".join(por_vencer_lista))
+        else:
+            st.markdown("Sin medicamentos próximos a caducar en los siguientes 30 días.")
         if st.button("Aceptar"):
             st.session_state["mostrar_alerta"] = False
             st.rerun()
@@ -320,7 +344,7 @@ with b3:
         st.rerun()
 with b4:
     if st.button("Por Caducar", use_container_width=True):
-        st.session_state["filtro_vista"] = "caducar"
+        st.session_state["filtro_vista"] = "por_caducar"
         st.rerun()
 with b5:
     if st.button("Stock Bajo", use_container_width=True):
@@ -328,7 +352,7 @@ with b5:
         st.rerun()
 with b6:
     if st.button("Alertas Caducidad", use_container_width=True):
-        st.session_state["mostrar_alerta"] = True
+        st.session_state["filtro_vista"] = "caducados"
         st.rerun()
 with b7:
     csv_data = df_med.to_csv(index=False).encode("utf-8")
@@ -526,18 +550,37 @@ with col_der:
 st.markdown("<br>", unsafe_allow_html=True)
 t1, t2, t3, t4 = st.tabs(["Medicamentos", "Movimientos", "Mermas", "Proveedores"])
 
+def resaltar_filas_caducidad(row):
+    if col_id in row:
+        rid = row[col_id]
+        if rid in ids_caducados:
+            return ["background-color: #4a1c24; color: #fecaca;"] * len(row)
+        elif rid in ids_por_vencer:
+            return ["background-color: #3d3115; color: #fef08a;"] * len(row)
+    return [""] * len(row)
+
 with t1:
     df_mostrar = df_med.copy()
-    if st.session_state["filtro_vista"] == "caducar":
-        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_cad_vencer)]
+    titulo_vista = "Todos los medicamentos"
+    if st.session_state["filtro_vista"] == "por_caducar":
+        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_por_vencer)]
+        titulo_vista = "Por caducar (próximos 30 días)"
+    elif st.session_state["filtro_vista"] == "caducados":
+        df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_caducados)]
+        titulo_vista = "Productos ya caducados"
     elif st.session_state["filtro_vista"] == "stock_bajo":
         df_mostrar = df_mostrar[df_mostrar[col_id].isin(ids_stock_bajo)]
+        titulo_vista = "Stock mínimo crítico (≤ 5)"
     if busq_actual:
         mask = df_mostrar.astype(str).apply(lambda col: col.str.contains(busq_actual, case=False, na=False)).any(axis=1)
         df_mostrar = df_mostrar[mask]
         
-    st.caption(f"Registros mostrados: **{len(df_mostrar)}**")
-    st.dataframe(df_mostrar, use_container_width=True, hide_index=True)
+    st.caption(f"{titulo_vista} — Registros mostrados: **{len(df_mostrar)}**")
+    st.dataframe(
+        df_mostrar.style.apply(resaltar_filas_caducidad, axis=1),
+        use_container_width=True,
+        hide_index=True
+    )
 
 with t2:
     if not df_mov.empty:
