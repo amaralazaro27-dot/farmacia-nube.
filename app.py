@@ -185,6 +185,13 @@ def buscar_col(cols, candidatos):
                 return c
     return None
 
+def limpiar_busqueda():
+    st.session_state["input_busqueda"] = ""
+
+def ver_todos_reset():
+    st.session_state["filtro_vista"] = "todos"
+    st.session_state["input_busqueda"] = ""
+
 if "usuario" not in st.session_state:
     st.markdown("<br><br>", unsafe_allow_html=True)
     c1, col_centro, c3 = st.columns([1.2, 1.4, 1.2])
@@ -298,7 +305,6 @@ with k4:
 with k5:
     st.markdown(f"<div class='kpi-card'><div class='kpi-title'>MERMAS / MOVIMIENTOS</div><div class='kpi-val-green'>{len(df_mer)} / {len(df_mov)}</div></div>", unsafe_allow_html=True)
 
-# Aviso automático persistente mientras existan medicamentos ya caducados sin dar de baja
 if ids_caducados:
     items_html = "<br>".join([c.replace("**", "<b>").replace("**", "</b>") for c in caducados_lista])
     st.markdown(
@@ -309,7 +315,6 @@ if ids_caducados:
         unsafe_allow_html=True
     )
 
-# Aviso de próximos a caducar al iniciar sesión
 if st.session_state.get("mostrar_alerta", False):
     with st.warning("⚠️ **Próximos a Caducar (≤ 30 días)**"):
         if por_vencer_lista:
@@ -322,26 +327,21 @@ if st.session_state.get("mostrar_alerta", False):
 
 if "filtro_vista" not in st.session_state:
     st.session_state["filtro_vista"] = "todos"
-if "texto_busqueda_activa" not in st.session_state:
-    st.session_state["texto_busqueda_activa"] = ""
+if "input_busqueda" not in st.session_state:
+    st.session_state["input_busqueda"] = ""
 
 b1, b2, b3, b4, b5, b6, b7 = st.columns([2.6, 0.9, 1, 1.1, 1.1, 1.4, 1.2])
 with b1:
-    entrada_busq = st.text_input(
+    st.text_input(
         "Buscar:",
-        value=st.session_state["texto_busqueda_activa"],
+        key="input_busqueda",
         label_visibility="collapsed",
         placeholder="Buscar medicamento, compuesto o gramaje..."
     )
 with b2:
-    if st.button("Buscar", use_container_width=True):
-        st.session_state["texto_busqueda_activa"] = entrada_busq
-        st.rerun()
+    st.button("Buscar", use_container_width=True)
 with b3:
-    if st.button("Ver Todos", use_container_width=True):
-        st.session_state["filtro_vista"] = "todos"
-        st.session_state["texto_busqueda_activa"] = ""
-        st.rerun()
+    st.button("Ver Todos", on_click=ver_todos_reset, use_container_width=True)
 with b4:
     if st.button("Por Caducar", use_container_width=True):
         st.session_state["filtro_vista"] = "por_caducar"
@@ -358,7 +358,7 @@ with b7:
     csv_data = df_med.to_csv(index=False).encode("utf-8")
     st.download_button("Exportar CSV", data=csv_data, file_name="inventario_farmacia.csv", mime="text/csv", use_container_width=True)
 
-busq_actual = entrada_busq.strip() if entrada_busq.strip() != st.session_state["texto_busqueda_activa"].strip() else st.session_state["texto_busqueda_activa"].strip()
+busq_actual = st.session_state["input_busqueda"].strip()
 
 if busq_actual and not df_med.empty:
     cols_busqueda = [c for c in [col_nombre, col_generico, col_conc, col_pres] if c]
@@ -374,9 +374,7 @@ if busq_actual and not df_med.empty:
     with v_col1:
         st.markdown(f"<h4 style='color:#00e5ff !important; margin:0;'>Resultados para «{busq_actual}» ({len(df_variantes)})</h4>", unsafe_allow_html=True)
     with v_col2:
-        if st.button("Cerrar ✖", use_container_width=True):
-            st.session_state["texto_busqueda_activa"] = ""
-            st.rerun()
+        st.button("Cerrar ✖", on_click=limpiar_busqueda, use_container_width=True)
 
     for _, vr in df_variantes.iterrows():
         vid = vr[col_id]
